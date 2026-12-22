@@ -28,6 +28,7 @@ export type RunFfmpeg = (
 
 /** The real ffmpeg. */
 export const runFfmpeg: RunFfmpeg = async (args, signal) => {
+  // swamp-quality-ignore deno-command: reading a recording's levels with ffmpeg is this extension's purpose; arguments are an array, never a shell
   const { code, stdout } = await new Deno.Command("ffmpeg", {
     args,
     stdin: "null",

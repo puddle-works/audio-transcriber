@@ -31,6 +31,7 @@ jobs:
       dry-run: true # false pushes
       tests: deno test --allow-read --allow-write --allow-run=ffmpeg --allow-env=HOME extensions/models/
       tooling-ref: 74f69e32e79bf305b694dc22d6c44399af11574c
+      accepted-warnings: deno-command
     secrets:
       SWAMP_API_KEY: ${{ secrets.SWAMP_API_KEY }}
       SWAMP_SIGNIN_TOKEN: ${{ secrets.SWAMP_SIGNIN_TOKEN }}

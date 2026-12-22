@@ -1,3 +1,5 @@
+ACCEPTED_WARNINGS = deno-command
+
 include puddle.mk
 
 .PHONY: test
