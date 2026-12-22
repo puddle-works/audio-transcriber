@@ -1,0 +1,35 @@
+id: 2cd041ee-ef5b-4f98-93bc-5f02d01bcf36
+name: "@puddleworks/audio-transcriber-recipe"
+description: "Answer \"check transcript NAME\" with its quality verdict, without calling a model."
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"audio-transcriber","extension":"@puddleworks/audio-transcriber","pattern":"check transcript ([\\w.-]{0,63}[\\w-])(?: ?[?.!]+)?","dataName":"result","inputs":{"name":{"capture":1,"as":"word"}},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"No transcript with that name.","source":{"url":"http://127.0.0.1:3002/requests/e3ce0ea0-6a87-40ba-92b1-096d0d5088ff","version":1}}'
+
+inputs:
+  type: object
+  properties:
+    name:
+      type: string
+      description: "The transcript's name, such as 261111_1336."
+  required:
+    - name
+
+jobs:
+  - name: main
+    description: "Answer a phrase agreed for audio-transcriber with the read-only check method."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: check
+        description: "Judge the transcript of this name; no items when there is none."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: audio-transcriber-model
+          methodName: check
+          inputs:
+            name: ${{ inputs.name }}

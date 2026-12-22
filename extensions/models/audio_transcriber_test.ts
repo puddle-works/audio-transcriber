@@ -20,15 +20,15 @@ import {
 const REQUIRED = {};
 
 /**
- * Placeholders that only need to pass the schema: these tests stub `run`.
- * Tests of the real behaviour call `run` with working settings of their own.
+ * Placeholders that only need to pass the schema: these tests stub `check`.
+ * Tests of the real behaviour call `check` with working settings of their own.
  */
 const SETTINGS: GlobalArgs = {
   audioFolder: "example",
   transcriptsFolder: "example",
   whisperBehavior: "example",
-  silenceLevelDb: "example",
-  minWordsPerMinute: "example",
+  silenceLevelDb: "-50",
+  minWordsPerMinute: "40",
 };
 
 Deno.test("model type matches the app spec", () => {
@@ -56,16 +56,42 @@ Deno.test("run arguments reject values of the wrong type", () => {
   }
 });
 
-Deno.test("every setting must be set", () => {
-  assertEquals(GlobalArgsSchema.safeParse({}).success, false);
+Deno.test("every setting has its agreed default", () => {
+  assertEquals(GlobalArgsSchema.parse({}), {
+    audioFolder: "~/Recordings/IC-Recorder/audio",
+    transcriptsFolder: "~/Recordings/IC-Recorder/transcripts",
+    whisperBehavior: "mlx-whisper-calls",
+    silenceLevelDb: "-50",
+    minWordsPerMinute: "40",
+  });
   assertEquals(GlobalArgsSchema.safeParse(SETTINGS).success, true);
 });
 
-Deno.test("run writes one result resource with the arguments it ran with", async () => {
-  using runStub = stub(behaviour, "run", () => Promise.resolve([]));
+Deno.test("a limit that isn't a number in range is refused", () => {
+  const wrong: Array<[string, string[]]> = [
+    ["silenceLevelDb", ["", " ", "loud", "1", "-Infinity", "NaN"]],
+    ["minWordsPerMinute", ["", " ", "few", "-1", "Infinity", "40 words"]],
+  ];
+  for (const [name, values] of wrong) {
+    for (const value of values) {
+      assertEquals(
+        GlobalArgsSchema.safeParse({ ...SETTINGS, [name]: value }).success,
+        false,
+        `${name}=${value}`,
+      );
+    }
+    assertEquals(
+      GlobalArgsSchema.safeParse({ ...SETTINGS, [name]: "0" }).success,
+      true,
+    );
+  }
+});
+
+Deno.test("check writes one result resource with the arguments it ran with", async () => {
+  using checkStub = stub(behaviour, "check", () => Promise.resolve([]));
   const args = RunArgsSchema.parse(REQUIRED);
   const writes: Array<{ specName: string; data: Record<string, unknown> }> = [];
-  const out = await model.methods.run.execute(args, {
+  const out = await model.methods.check.execute(args, {
     globalArgs: SETTINGS,
     writeResource: (specName, name, data) => {
       writes.push({ specName, data });
@@ -73,7 +99,7 @@ Deno.test("run writes one result resource with the arguments it ran with", async
     },
   });
   assertEquals(out.dataHandles.length, 1);
-  assertSpyCallArgs(runStub, 0, [args, SETTINGS]);
+  assertSpyCallArgs(checkStub, 0, [args, SETTINGS, undefined]);
   assertEquals(writes.length, 1);
   assertEquals(writes[0].specName, "result");
   assertEquals(writes[0].data.args, args);

@@ -1,6 +1,6 @@
 id: 0c33e295-abc2-4325-85df-87634c5cb7d6
 name: "@puddleworks/audio-transcriber"
-description: "Transcribe the voice recordings in one folder that have no transcript yet, on this Mac with whisper, and give each transcript a quality verdict, good or suspect with reasons, from fixed checks on its text and its recording."
+description: "Give one transcript, or every transcript, a quality verdict, good or suspect with reasons, from fixed checks on its text and its recording. Never transcribes: that is the transcribe method."
 version: 1
 tags:
   puddle: "true"
@@ -12,24 +12,24 @@ inputs:
   properties:
     name:
       type: string
-      description: "The recording to check, by its file name without the extension, such as 261111_1336. Empty checks every transcript. Transcribing takes no input."
+      description: "The recording to check, by its file name without the extension, such as 261111_1336. Empty checks every transcript."
       default: ""
   required: []
 
 jobs:
   - name: main
-    description: "Run audio-transcriber once with the user's inputs."
+    description: "Check the transcripts asked for."
     dependsOn: []
     weight: 0
     steps:
-      - name: run
-        description: "Two methods. transcribe: for each recording with no transcript in the transcripts folder or its subfolders, a new NAME.txt at the top of the transcripts folder, one \"[m:ss] text\" line per whisper segment, and a record per recording: name, duration, transcribed, skipped or failed, verdict and reasons. An existing transcript is never changed. check: reads only, never transcribes, and gives one record per transcript asked for: name, duration, words per minute, and the verdict, good or suspect. The reasons for suspect are: the same line 5 or more times in a row, with the line and its count; silent stretches of a minute or more, with their start and end times; words per minute below the floor; a recording under 5 seconds; or no recording found to check against. Whether a line repeats ignores its time mark and case. The answer gives the verdict, each reason and the words per minute. A name with no transcript is answered \"No transcript with that name.\""
+      - name: check
+        description: "Judge one transcript, or every transcript when no name is given: good, or suspect with each reason, and the words per minute. Reads only; never transcribes."
         dependsOn: []
         weight: 0
         allowFailure: false
         task:
           type: model_method
           modelIdOrName: audio-transcriber-model
-          methodName: run
+          methodName: check
           inputs:
             name: ${{ inputs.name }}
