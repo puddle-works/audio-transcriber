@@ -98,6 +98,9 @@ reads:
 - A recorder left running after a call ends makes a good transcript suspect, for its silence.
 - A recording still being copied when `transcribe` runs is transcribed as far as it goes.
 - One run transcribes at most 100 recordings, which is swamp's limit. Run it again for the rest.
+- A recording with a dot in its name, such as `two.part.mp3`, can't be transcribed: `mlx_whisper` drops what follows the last dot, so the whisper behavior doesn't find its output. The recording is recorded as failed. Rename it first.
+- Symbolic links are skipped. A transcript in a linked folder isn't found, so `transcribe` makes a second one at the top.
+- When `transcribe` is cancelled, the transcripts it finished stay, but that run stores no records. The next run lists them as skipped.
 - The whisper behavior keeps each full transcript in swamp's data. This one keeps only the repeated lines it quotes.
 - The transcripts folder must be on a disk that supports hard links, as Mac disks do. That is how a new transcript gets its name without ever replacing one.
 

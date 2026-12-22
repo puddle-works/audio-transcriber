@@ -182,6 +182,8 @@ export interface WhisperContext {
 const AT_ONCE = 4;
 /** swamp allows this many calls to another behavior in one run. */
 const MAX_CALLS = 100;
+/** Why a recording past that limit is skipped. */
+const LEFT_OVER = `over ${MAX_CALLS} in one run, run it again`;
 
 /** The files in a folder a setting names; a folder that can't be read names the setting. */
 async function filesIn(
@@ -198,8 +200,17 @@ async function filesIn(
   }
 }
 
+/** An error's message on one line. A long one keeps its start and its end, where a program's own error has its cause. */
 function messageOf(error: unknown): string {
-  return oneLine(error instanceof Error ? error.message : String(error), 300);
+  const text = [
+    ...oneLine(
+      error instanceof Error ? error.message : String(error),
+      Infinity,
+    ),
+  ];
+  return text.length <= 300
+    ? text.join("")
+    : `${text.slice(0, 97).join("")} … ${text.slice(-200).join("")}`;
 }
 
 function limitsOf(settings: GlobalArgs): Limits {
@@ -366,7 +377,7 @@ export async function transcribe(
       continue;
     }
     if (calls === MAX_CALLS) {
-      record("skipped", `over ${MAX_CALLS} in one run, run it again`);
+      record("skipped", LEFT_OVER);
       continue;
     }
     calls++;
@@ -395,6 +406,11 @@ export async function transcribe(
 
 /** What the methods call. Tests swap these to check the wiring without the real behaviour. */
 export const behaviour = { check, transcribe };
+
+interface Logger {
+  info: (text: string, values?: Record<string, unknown>) => void;
+  warning: (text: string, values?: Record<string, unknown>) => void;
+}
 
 interface MethodContext {
   globalArgs: GlobalArgs;
@@ -449,7 +465,7 @@ export const model = {
       arguments: z.object({}),
       execute: async (
         _args: Record<string, never>,
-        context: MethodContext & WhisperContext,
+        context: MethodContext & WhisperContext & { logger: Logger },
       ) => {
         const items = await behaviour.transcribe(context.globalArgs, context);
         const handle = await context.writeResource(
@@ -457,6 +473,23 @@ export const model = {
           "transcriptions",
           { items, ranAt: new Date().toISOString() },
         );
+        const count = (status: Transcription["status"]) =>
+          items.filter((item) => item.status === status).length;
+        context.logger.info(
+          "{transcribed} transcribed, {skipped} skipped, {failed} failed",
+          {
+            transcribed: count("transcribed"),
+            skipped: count("skipped"),
+            failed: count("failed"),
+          },
+        );
+        const left = items.filter((item) => item.detail === LEFT_OVER).length;
+        if (left > 0) {
+          context.logger.warning("{left} recordings were left over: {why}", {
+            left,
+            why: LEFT_OVER,
+          });
+        }
         const failed = items.filter((item) => item.status === "failed");
         if (failed.length > 0) {
           throw new Error(

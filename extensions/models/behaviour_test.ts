@@ -20,6 +20,7 @@ import {
   model,
   ResultSchema,
   transcribe,
+  type Transcription,
   TranscriptionsSchema,
   type WhisperContext,
 } from "./audio_transcriber.ts";
@@ -324,6 +325,18 @@ Deno.test("a recording whisper fails on is recorded, and the rest are done", () 
     assertEquals(Object.keys(await snapshot(dir)), ["b.txt"]);
   }));
 
+Deno.test("a long whisper error keeps its start and its end, where the cause is", () =>
+  withFolders(["a.mp3"], {}, async (settings) => {
+    const lines = "File line of a traceback\n".repeat(80);
+    const { context } = whisper(() =>
+      new Error(`mlx_whisper exited 1: ${lines}ValueError: the cause`)
+    );
+    const [{ detail }] = await transcribe(settings, context, minute);
+    assert(detail.startsWith("mlx_whisper exited 1: "), detail);
+    assert(detail.endsWith("ValueError: the cause"), detail);
+    assertEquals([...detail].length, 300);
+  }));
+
 Deno.test("a recording ffmpeg can't read fails with that reason, without calling whisper", () =>
   withFolders(["a.mp3"], {}, async (settings, dir) => {
     const { heard, context } = whisper();
@@ -385,43 +398,83 @@ Deno.test("past 100 in one run the rest are skipped, with no verdict", () =>
     },
   ));
 
-Deno.test("transcribe stores its records, then fails when a recording failed", async () => {
-  const record = {
-    name: "a",
-    durationSeconds: 60,
-    status: "failed" as const,
-    detail: "no",
-    verdict: null,
-    reasons: [],
+/** Runs the transcribe method with these records; gives what it stored and logged. */
+async function runMethod(items: Transcription[]) {
+  const stored: Array<[string, unknown]> = [];
+  const logged: string[] = [];
+  const log = (level: string) => (text: string, values?: object) => {
+    const filled = Object.entries(values ?? {}).reduce(
+      (t, [key, value]) => t.replace(`{${key}}`, String(value)),
+      text,
+    );
+    logged.push(`${level}: ${filled}`);
   };
-  const writes: Array<[string, unknown]> = [];
-  const context = {
+  using _ = stub(behaviour, "transcribe", () => Promise.resolve(items));
+  const run = model.methods.transcribe.execute({}, {
     ...whisper().context,
     globalArgs: GlobalArgsSchema.parse({}),
-    writeResource: (spec: string, name: string, data: unknown) => {
-      writes.push([spec, data]);
+    logger: { info: log("info"), warning: log("warning") },
+    writeResource: (spec, name, data) => {
+      stored.push([spec, data]);
       return Promise.resolve({ name });
     },
-  };
-  {
-    using _ = stub(
-      behaviour,
-      "transcribe",
-      () => Promise.resolve([record, { ...record, name: "b" }]),
-    );
-    await assertRejects(
-      () => model.methods.transcribe.execute({}, context),
-      Error,
-      "2 of 2 recordings could not be transcribed",
-    );
-  }
-  assertEquals(writes.length, 1);
-  assertEquals(writes[0][0], "transcriptions");
-  TranscriptionsSchema.parse(writes[0][1]);
-  using _ = stub(behaviour, "transcribe", () => Promise.resolve([]));
-  const out = await model.methods.transcribe.execute({}, context);
-  assertEquals(out.dataHandles, [{ name: "transcriptions" }]);
+  });
+  const outcome = await run.then(
+    (out) => out.dataHandles.map((h) => h.name).join(),
+    (error: Error) => error.message,
+  );
+  assertEquals(stored.map(([spec]) => spec), ["transcriptions"]);
+  TranscriptionsSchema.parse(stored[0][1]);
+  return { outcome, logged };
+}
+
+const record = (
+  name: string,
+  status: Transcription["status"],
+  detail = "",
+): Transcription => ({
+  name,
+  durationSeconds: 60,
+  status,
+  detail,
+  verdict: null,
+  reasons: [],
 });
+
+Deno.test("transcribe stores its records and logs the counts", async () => {
+  assertEquals(
+    await runMethod([
+      record("a", "transcribed"),
+      record("b", "skipped", "it has a transcript already"),
+    ]),
+    {
+      outcome: "transcriptions",
+      logged: ["info: 1 transcribed, 1 skipped, 0 failed"],
+    },
+  );
+});
+
+Deno.test("transcribe stores its records, then fails when a recording failed", async () => {
+  const { outcome, logged } = await runMethod([
+    record("a", "failed", "no"),
+    record("b", "transcribed"),
+  ]);
+  assertEquals(outcome, "1 of 2 recordings could not be transcribed: a (no)");
+  assertEquals(logged, ["info: 1 transcribed, 0 skipped, 1 failed"]);
+});
+
+Deno.test("recordings left over at the limit are logged, with what to do", () =>
+  withFolders(
+    Array.from({ length: 102 }, (_, i) => `r${i}.mp3`),
+    {},
+    async (settings) => {
+      const items = await transcribe(settings, whisper().context, minute);
+      assertEquals((await runMethod(items)).logged, [
+        "info: 100 transcribed, 2 skipped, 0 failed",
+        "warning: 2 recordings were left over: over 100 in one run, run it again",
+      ]);
+    },
+  ));
 
 Deno.test("what check gives fits its schema", () =>
   withFolders(["a.mp3"], { "a.txt": TALK, "b.txt": "x" }, async (settings) => {
