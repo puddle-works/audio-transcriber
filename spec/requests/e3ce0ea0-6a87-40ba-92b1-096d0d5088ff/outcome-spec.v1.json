@@ -1,0 +1,108 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "e3ce0ea0-6a87-40ba-92b1-096d0d5088ff",
+    "title": "Transcribe, quality-check and classify recordings",
+    "initialDescription": "Transcribes audio with whisper and checks transcripts for repeat loops and silence.",
+    "currentProcess": "Done by hand in agent sessions.",
+    "url": "http://127.0.0.1:3002/requests/e3ce0ea0-6a87-40ba-92b1-096d0d5088ff"
+  },
+  "specification": {
+    "version": 1,
+    "problemStatement": "Recordings copied off my voice recorder land in ~/Recordings/IC-Recorder/audio. I transcribe each one by running the mlx-whisper-calls behavior by hand, then check the transcript for whisper's repeat loops with sort | uniq -c and for silent stretches with ffmpeg's astats, and file the good ones. Requests #157 (quality check) and #160 (speaker labels) were folded into this one.",
+    "desiredOutcome": "A swamp workflow or behavior, @puddleworks/audio-transcriber, that transcribes every recording in the audio folder that has no transcript yet, writes each transcript to the transcripts folder, and gives every transcript a quality verdict (good, or suspect with reasons: repeated lines, long silences, a transcript much shorter than the audio). A recipe answers \"check transcript 261111_1336\" without calling a model.",
+    "scope": {
+      "in": [
+        "Audio and transcript folders set once (default ~/Recordings/IC-Recorder/audio and ~/Recordings/IC-Recorder/transcripts)",
+        "Transcribing only recordings with no transcript, with the desk's mlx-whisper behavior (English, condition-on-previous-text off)",
+        "Writing <name>.txt into the transcripts folder; existing transcripts are never overwritten",
+        "Quality checks per transcript: any line repeated 5 or more times, stretches of a minute or more below a silence level in the audio, and words per minute of audio below a floor",
+        "A record per recording: name, duration, transcribed or skipped, verdict and reasons"
+      ],
+      "out": [
+        "Classifying calls into categories or moving files into category folders (#130 covers classifying with Claude)",
+        "Speaker labels and relabelling speakers (from #160; a later revision)",
+        "Copying recordings off the device (#86)",
+        "Hosted transcription APIs",
+        "Deleting audio or transcripts"
+      ]
+    },
+    "constraints": [
+      "Runs on Apple silicon with mlx_whisper; no audio leaves the machine",
+      "Never overwrites or deletes an existing transcript or recording",
+      "The recipe only checks; it never starts a transcription",
+      "Answered without calling any model other than whisper"
+    ],
+    "assumptions": [
+      "mlx_whisper and ffmpeg are installed",
+      "Recordings are named like 261111_1336.mp3, and a transcript keeps the same base name"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"check transcript 261111_1336\", it answers the quality verdict for transcripts/261111_1336.txt with each reason (repeated lines with their counts, silent stretches with their times, words per minute)"
+      },
+      {
+        "id": "AC2",
+        "text": "Running the transcribe method transcribes only recordings without a transcript and lists each one done and each one skipped"
+      },
+      {
+        "id": "AC3",
+        "text": "A transcript containing one line repeated 5 or more times is marked suspect with that line and its count"
+      },
+      {
+        "id": "AC4",
+        "text": "An existing transcript is left byte for byte unchanged by a run"
+      },
+      {
+        "id": "AC5",
+        "text": "A name with no transcript is answered \"No transcript with that name.\""
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "check transcript 261111_1336",
+          "answer": "Good or suspect for transcript 261111_1336, with any repeated lines and counts, silent stretches and words per minute."
+        },
+        {
+          "phrase": "check transcript 261109_1639",
+          "answer": "The same for 261109_1639."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "name",
+          "shape": "word"
+        }
+      ],
+      "whenEmpty": "No transcript with that name.",
+      "candidateExtensions": [
+        "@mgreten/mlx-whisper"
+      ]
+    },
+    "effects": {
+      "kind": "write",
+      "changes": [
+        "Writes new transcript files into the transcripts folder when the transcribe method runs; never overwrites one"
+      ]
+    }
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "owner",
+      "email": ""
+    },
+    "agreedAt": "2026-11-30T16:49:30.766Z",
+    "specHash": "8e0e3d96b9b1e4edf774dc3338a693d3fb684a74af19783d8c3f73dbfab4c2e9"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "owner",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-22T09:52:17.931Z"
+}

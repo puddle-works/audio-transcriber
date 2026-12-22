@@ -1,0 +1,82 @@
+{
+  "apiVersion": "puddleworks.dev/app-spec/v1",
+  "kind": "AppSpec",
+  "name": "audio-transcriber",
+  "title": "Transcribe, quality-check and classify recordings",
+  "specification": {
+    "purpose": "Transcribe the voice recordings in one folder that have no transcript yet, on this Mac with whisper, and give each transcript a quality verdict, good or suspect with reasons, from fixed checks on its text and its recording.",
+    "inputs": [
+      {
+        "name": "name",
+        "type": "string",
+        "description": "The recording to check, by its file name without the extension, such as 261111_1336. Empty checks every transcript. Transcribing takes no input.",
+        "required": false,
+        "default": ""
+      }
+    ],
+    "output": "Two methods. transcribe: for each recording with no transcript in the transcripts folder or its subfolders, a new NAME.txt at the top of the transcripts folder, one \"[m:ss] text\" line per whisper segment, and a record per recording: name, duration, transcribed, skipped or failed, verdict and reasons. An existing transcript is never changed. check: reads only, never transcribes, and gives one record per transcript asked for: name, duration, words per minute, and the verdict, good or suspect. The reasons for suspect are: the same line 5 or more times in a row, with the line and its count; silent stretches of a minute or more, with their start and end times; words per minute below the floor; a recording under 5 seconds; or no recording found to check against. Whether a line repeats ignores its time mark and case. The answer gives the verdict, each reason and the words per minute. A name with no transcript is answered \"No transcript with that name.\"",
+    "outOfScope": [
+      "Classifying calls into categories or moving files into category folders (#130 covers classifying with Claude)",
+      "Speaker labels and relabelling speakers (from #160; a later revision)",
+      "Copying recordings off the device (#86)",
+      "Hosted transcription APIs",
+      "Deleting audio or transcripts"
+    ],
+    "settings": [
+      {
+        "name": "audioFolder",
+        "description": "Folder the recordings are in. Default ~/Recordings/IC-Recorder/audio.",
+        "sensitive": false
+      },
+      {
+        "name": "transcriptsFolder",
+        "description": "Folder the transcripts are in. Its category subfolders are searched too; new transcripts are written at its top. Default ~/Recordings/IC-Recorder/transcripts.",
+        "sensitive": false
+      },
+      {
+        "name": "whisperBehavior",
+        "description": "Name of the @mgreten/mlx-whisper behavior that transcribes, set up for English with condition-on-previous-text off. Default mlx-whisper-calls.",
+        "sensitive": false
+      },
+      {
+        "name": "silenceLevelDb",
+        "description": "A second of audio quieter than this level, in dBFS, is silent. Default -50.",
+        "sensitive": false
+      },
+      {
+        "name": "minWordsPerMinute",
+        "description": "Fewer transcript words than this per minute of audio is suspect. Default 40.",
+        "sensitive": false
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "check transcript 261111_1336",
+          "answer": "Good or suspect for transcript 261111_1336, with any repeated lines and counts, silent stretches and words per minute."
+        },
+        {
+          "phrase": "check transcript 261109_1639",
+          "answer": "The same for 261109_1639."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "name",
+          "shape": "word"
+        }
+      ],
+      "whenEmpty": "No transcript with that name."
+    },
+    "recordedBy": "owner",
+    "recordedAt": "2026-11-30T16:49:30.766Z"
+  },
+  "delivery": {
+    "method": "packaged_script"
+  },
+  "source": {
+    "url": "http://127.0.0.1:3002/requests/e3ce0ea0-6a87-40ba-92b1-096d0d5088ff",
+    "version": 1,
+    "specHash": "8e0e3d96b9b1e4edf774dc3338a693d3fb684a74af19783d8c3f73dbfab4c2e9"
+  }
+}

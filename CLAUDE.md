@@ -77,3 +77,77 @@ It holds one puddle: one extension with one bounded purpose.
 
 [adr]: https://github.com/puddle-works/puddleworks-apps/blob/main/docs/adr/ADR-004-one-repo-per-puddle.md
 [ui]: https://github.com/puddle-works/puddleworks-capture/blob/main/docs/adr/ADR-006-preact-on-the-server.md
+
+<!-- BEGIN puddleworks-factory app section -->
+# audio-transcriber
+
+Transcribe, quality-check and classify recordings. Built by puddleworks-factory from the app spec `audio-transcriber`;
+the specification below was agreed before it was handed over.
+
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/e3ce0ea0-6a87-40ba-92b1-096d0d5088ff), version 1, hash `8e0e3d96b9b1e4edf774dc3338a693d3fb684a74af19783d8c3f73dbfab4c2e9`.
+
+## Bounded purpose
+
+Transcribe the voice recordings in one folder that have no transcript yet, on this Mac with whisper, and give each transcript a quality verdict, good or suspect with reasons, from fixed checks on its text and its recording.
+
+## Inputs (the run form)
+
+- `name` (string, empty) — The recording to check, by its file name without the extension, such as 261111_1336. Empty checks every transcript. Transcribing takes no input.
+
+## Settings (set once per model instance)
+
+- `audioFolder` — Folder the recordings are in. Default ~/Recordings/IC-Recorder/audio.
+- `transcriptsFolder` — Folder the transcripts are in. Its category subfolders are searched too; new transcripts are written at its top. Default ~/Recordings/IC-Recorder/transcripts.
+- `whisperBehavior` — Name of the @mgreten/mlx-whisper behavior that transcribes, set up for English with condition-on-previous-text off. Default mlx-whisper-calls.
+- `silenceLevelDb` — A second of audio quieter than this level, in dBFS, is silent. Default -50.
+- `minWordsPerMinute` — Fewer transcript words than this per minute of audio is suspect. Default 40.
+
+## Output
+
+Two methods. transcribe: for each recording with no transcript in the transcripts folder or its subfolders, a new NAME.txt at the top of the transcripts folder, one "[m:ss] text" line per whisper segment, and a record per recording: name, duration, transcribed, skipped or failed, verdict and reasons. An existing transcript is never changed. check: reads only, never transcribes, and gives one record per transcript asked for: name, duration, words per minute, and the verdict, good or suspect. The reasons for suspect are: the same line 5 or more times in a row, with the line and its count; silent stretches of a minute or more, with their start and end times; words per minute below the floor; a recording under 5 seconds; or no recording found to check against. Whether a line repeats ignores its time mark and case. The answer gives the verdict, each reason and the words per minute. A name with no transcript is answered "No transcript with that name."
+
+## Out of scope
+
+- Classifying calls into categories or moving files into category folders (#130 covers classifying with Claude)
+- Speaker labels and relabelling speakers (from #160; a later revision)
+- Copying recordings off the device (#86)
+- Hosted transcription APIs
+- Deleting audio or transcripts
+
+Anything on this list, or anything beyond the purpose above, needs a new
+spec. Do not add it here, and do not add permissions or secrets the
+settings above do not name.
+
+## Finishing the draft
+
+1. Replace the `run` stub in `extensions/models/audio_transcriber.ts` with the
+   real behaviour. Keep the argument names: the workflow and the run form
+   depend on them.
+2. Give `ResultSchema.items` the shape of the output above, and add tests for
+   the behaviour to `extensions/models/audio_transcriber_test.ts`. Leave the
+   generated tests as they are: they stub `run`, so they keep passing. Tests
+   of the behaviour call `run` directly with working settings.
+3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
+   same flags to the "Test it" command in `README.md` and to the test commands
+   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
+   `test` target.
+4. `deno check` and `deno test` must pass before review.
+
+A web UI is Preact rendered on the server, written with `h()` in `.ts`,
+because the swamp registry rejects `.tsx`. The Factory's viewer works this
+way.
+
+## Recipe
+
+These phrases were agreed for this app:
+
+- "check transcript 261111_1336": Good or suspect for transcript 261111_1336, with any repeated lines and counts, silent stretches and words per minute.
+- "check transcript 261109_1639": The same for 261109_1639.
+
+No recipe was drafted, so they don't reach it yet. The recipe's piece "name" is a word, and the example phrases can't show which word it is, so the pattern has to be written by hand.
+
+If the app can answer them with one method after all, write
+`workflows/workflow-audio-transcriber-recipe.yaml` by hand, list it in `manifest.yaml` and
+label the manifest `puddlerouter-recipe`. Readiness then checks it.
+
+<!-- END puddleworks-factory app section -->

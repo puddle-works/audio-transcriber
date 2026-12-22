@@ -1,0 +1,33 @@
+{
+  "apiVersion": "puddleworks.dev/app-definition/v1",
+  "kind": "AppDefinition",
+  "extension": "@puddleworks/audio-transcriber",
+  "workflow": "@puddleworks/audio-transcriber",
+  "settings": [
+    {
+      "name": "audioFolder",
+      "description": "Folder the recordings are in. Default ~/Recordings/IC-Recorder/audio.",
+      "sensitive": false
+    },
+    {
+      "name": "transcriptsFolder",
+      "description": "Folder the transcripts are in. Its category subfolders are searched too; new transcripts are written at its top. Default ~/Recordings/IC-Recorder/transcripts.",
+      "sensitive": false
+    },
+    {
+      "name": "whisperBehavior",
+      "description": "Name of the @mgreten/mlx-whisper behavior that transcribes, set up for English with condition-on-previous-text off. Default mlx-whisper-calls.",
+      "sensitive": false
+    },
+    {
+      "name": "silenceLevelDb",
+      "description": "A second of audio quieter than this level, in dBFS, is silent. Default -50.",
+      "sensitive": false
+    },
+    {
+      "name": "minWordsPerMinute",
+      "description": "Fewer transcript words than this per minute of audio is suspect. Default 40.",
+      "sensitive": false
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+manifestVersion: 1
+name: "@puddleworks/audio-transcriber"
+version: "2026.12.22.1"
+description: "Transcribe the voice recordings in one folder that have no transcript yet, on this Mac with whisper, and give each transcript a quality verdict, good or suspect with reasons, from fixed checks on its text and its recording."
+repository: "https://github.com/puddle-works/audio-transcriber"
+license: MIT
+visibility: private
+additionalFiles:
+  - README.md
+  - LICENSE
+  - audio-transcriber.app-definition.json
+models:
+  - audio_transcriber.ts
+workflows:
+  - workflow-audio-transcriber.yaml
