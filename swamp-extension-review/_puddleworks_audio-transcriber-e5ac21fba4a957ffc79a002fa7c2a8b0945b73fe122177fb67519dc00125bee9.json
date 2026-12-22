@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/audio-transcriber",
+  "version": "2026.12.22.1",
+  "reviewedAt": "2026-12-22T12:48:30Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Carried from round 1: No setting is a secret and none is asked for. The code reads only HOME from the environment. CI's two secrets are for the publish dry run and are named in the README."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "C1 settled. With 102 recordings in a real swamp run: an info line, 100 transcribed, 2 skipped, 0 failed, and a warning for the 2 left over with what to do. Placeholders are structured and hold only counts and fixed text. Low finding D1: check logs nothing and transcribe logs only at the end."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "C2 settled. A long whisper error keeps 97 characters at the start and 200 at the end, 300 in all; tried 0, 1, 299, 300, 301 and 5000 characters, emoji and control characters. In a real swamp run the traceback's last line was in the error. Records are still stored before the run fails."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "62 of 62 pass. The four new or changed tests that cover C1 and C2 fail on round 1's code. The rewritten test of a failed run still checks that records are stored, fit the schema and that the run fails."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "C5 settled by a true README line. A run interrupted with SIGINT kept its finished transcripts and stored no records; the next run listed them as skipped and did the last one."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Carried from round 1: No HTTP. The whisper behavior's result is checked for resource name, exact audio path and segment shape before use; a mismatch is a failure. runModel's 100-call limit is respected."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "Carried from round 1: The temporary file is removed in a finally block. ffmpeg gets the abort signal, a closed stdin and no audio output. At most four recordings are read at once."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "The change adds no home path, owner name, credential or real recording name. The new README lines were checked against the code, mlx_whisper's writers.py and runs. The rest is carried from round 1."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Carried from round 1: No passthrough. Compared every written field with ResultSchema and TranscriptionsSchema: all present, none extra. Bad limits are refused in GlobalArgsSchema; an unquoted YAML number is refused too, with a clear message."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Carried from round 1: Both resources are infinite with 20 versions kept. They hold quoted repeated lines, not whole transcripts."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "Carried from round 1: Not a managed resource: one method reads, one creates missing files. Changing and deleting are out of scope by the spec."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Carried from round 1: No labelled checks, but both folders are listed and every recording is read before whisper is called, and the transcripts are listed again just before a write."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Carried from round 1: result is written only by check and transcriptions only by transcribe, one instance each, with no collision."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "Carried from round 1: Whisper's stored result is read with readModelData, limited to what this call made and to this audio path. No direct repository access and no stored state of its own is read back."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "na",
+      "note": "Carried from round 1: First version, 2026.12.22.1; there is nothing to upgrade from."
+    }
+  ]
+}

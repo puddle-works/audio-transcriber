@@ -1,0 +1,45 @@
+{
+  "criteria": [
+    {
+      "id": "AC1",
+      "tests": [
+        "AC1: check judges the named transcript, wherever it is filed",
+        "AC1: the answer gives the verdict, length, words per minute and each reason",
+        "the recipe answers both agreed phrases, in any letter case",
+        "the recipe shows the answer's text, and the agreed empty answer"
+      ]
+    },
+    {
+      "id": "AC2",
+      "tests": [
+        "AC2: only recordings without a transcript are transcribed, and all are listed",
+        "past 100 in one run the rest are skipped, with no verdict",
+        "two recordings with one name: the first is used, the other has no verdict"
+      ]
+    },
+    {
+      "id": "AC3",
+      "tests": [
+        "AC3: a line 5 times in a row is suspect with the line and its count",
+        "AC3: the same line 5 times but not in a row is not a repeat",
+        "AC3: time marks, letter case and spacing don't hide a repeat",
+        "AC3: every loop is its own reason"
+      ]
+    },
+    {
+      "id": "AC4",
+      "tests": [
+        "AC4: a run leaves every existing transcript byte for byte as it was",
+        "AC4: a transcript that appears during the run is kept",
+        "AC4: a new transcript is written, a taken name is left byte for byte"
+      ]
+    },
+    {
+      "id": "AC5",
+      "tests": [
+        "AC5: no such name gives no items, and a name is never a path",
+        "the recipe shows the answer's text, and the agreed empty answer"
+      ]
+    }
+  ]
+}
